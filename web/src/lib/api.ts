@@ -6,6 +6,8 @@ import type {
   Statistics,
   TraderInfo,
   CompetitionData,
+  EquityHistoryPoint,
+  PerformanceAnalysis,
 } from '../types';
 
 const API_BASE = '/api';
@@ -46,9 +48,7 @@ export const api = {
       },
     });
     if (!res.ok) throw new Error('获取账户信息失败');
-    const data = await res.json();
-    console.log('Account data fetched:', data);
-    return data;
+    return res.json();
   },
 
   // 获取持仓列表（支持trader_id）
@@ -92,7 +92,7 @@ export const api = {
   },
 
   // 获取收益率历史数据（支持trader_id）
-  async getEquityHistory(traderId?: string): Promise<any[]> {
+  async getEquityHistory(traderId?: string): Promise<EquityHistoryPoint[]> {
     const url = traderId
       ? `${API_BASE}/equity-history?trader_id=${traderId}`
       : `${API_BASE}/equity-history`;
@@ -102,7 +102,7 @@ export const api = {
   },
 
   // 获取AI学习表现分析（支持trader_id）
-  async getPerformance(traderId?: string): Promise<any> {
+  async getPerformance(traderId?: string): Promise<PerformanceAnalysis> {
     const url = traderId
       ? `${API_BASE}/performance?trader_id=${traderId}`
       : `${API_BASE}/performance`;

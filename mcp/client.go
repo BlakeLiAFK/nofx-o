@@ -77,11 +77,11 @@ func (cfg *Client) SetCustomAPI(apiURL, apiKey, modelName string) {
 }
 
 // SetClient 设置完整的AI配置（高级用户）
-func (cfg *Client) SetClient(Client Client) {
-	if Client.Timeout == 0 {
-		Client.Timeout = 30 * time.Second
+func (cfg *Client) SetClient(client Client) {
+	if client.Timeout == 0 {
+		client.Timeout = 30 * time.Second
 	}
-	cfg = &Client
+	*cfg = client
 }
 
 // CallWithMessages 使用 system + user prompt 调用AI API（推荐）

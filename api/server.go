@@ -38,12 +38,31 @@ func NewServer(traderManager *manager.TraderManager, port int) *Server {
 	return s
 }
 
-// corsMiddleware CORS中间件
+// corsMiddleware CORS中间件（改进的安全配置）
 func corsMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		origin := c.Request.Header.Get("Origin")
+
+		// 允许的源列表（生产环境应该从配置文件读取）
+		allowedOrigins := map[string]bool{
+			"http://localhost:3000":  true,
+			"http://localhost:8090":  true,
+			"http://127.0.0.1:3000":  true,
+			"http://127.0.0.1:8090":  true,
+		}
+
+		// 如果origin在允许列表中，或者是同源请求（无Origin header），则允许
+		if origin == "" || allowedOrigins[origin] {
+			if origin != "" {
+				c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
+			} else {
+				// 同源请求，允许
+				c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+			}
+			c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		}
 
 		if c.Request.Method == "OPTIONS" {
 			c.AbortWithStatus(http.StatusOK)

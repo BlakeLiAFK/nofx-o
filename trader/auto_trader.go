@@ -765,6 +765,11 @@ func (at *AutoTrader) executeOpenLongWithRecord(decision *decision.Decision, act
 		availableBalance = avail
 	}
 
+	// 防御性检查：确保杠杆大于0（应该在验证时已检查，但防止绕过）
+	if decision.Leverage <= 0 {
+		return fmt.Errorf("❌ 无效的杠杆倍数: %d（必须大于0）", decision.Leverage)
+	}
+
 	// 计算需要的保证金（仓位价值 / 杠杆）
 	requiredMargin := decision.PositionSizeUSD / float64(decision.Leverage)
 
@@ -851,6 +856,11 @@ func (at *AutoTrader) executeOpenShortWithRecord(decision *decision.Decision, ac
 	availableBalance := 0.0
 	if avail, ok := balance["availableBalance"].(float64); ok {
 		availableBalance = avail
+	}
+
+	// 防御性检查：确保杠杆大于0（应该在验证时已检查，但防止绕过）
+	if decision.Leverage <= 0 {
+		return fmt.Errorf("❌ 无效的杠杆倍数: %d（必须大于0）", decision.Leverage)
 	}
 
 	// 计算需要的保证金（仓位价值 / 杠杆）
@@ -1051,17 +1061,29 @@ func (at *AutoTrader) GetAccountInfo() (map[string]interface{}, error) {
 	totalMarginUsed := 0.0
 	totalUnrealizedPnL := 0.0
 	for _, pos := range positions {
-		markPrice := pos["markPrice"].(float64)
-		quantity := pos["positionAmt"].(float64)
+		markPrice, ok := pos["markPrice"].(float64)
+		if !ok {
+			continue // 跳过无效的持仓
+		}
+		quantity, ok := pos["positionAmt"].(float64)
+		if !ok {
+			continue
+		}
 		if quantity < 0 {
 			quantity = -quantity
 		}
-		unrealizedPnl := pos["unRealizedProfit"].(float64)
+		unrealizedPnl, ok := pos["unRealizedProfit"].(float64)
+		if !ok {
+			unrealizedPnl = 0.0
+		}
 		totalUnrealizedPnL += unrealizedPnl
 
 		leverage := 10
 		if lev, ok := pos["leverage"].(float64); ok {
 			leverage = int(lev)
+		}
+		if leverage == 0 {
+			leverage = 10 // 避免除零
 		}
 		marginUsed := (quantity * markPrice) / float64(leverage)
 		totalMarginUsed += marginUsed
@@ -1108,20 +1130,44 @@ func (at *AutoTrader) GetPositions() ([]map[string]interface{}, error) {
 
 	var result []map[string]interface{}
 	for _, pos := range positions {
-		symbol := pos["symbol"].(string)
-		side := pos["side"].(string)
-		entryPrice := pos["entryPrice"].(float64)
-		markPrice := pos["markPrice"].(float64)
-		quantity := pos["positionAmt"].(float64)
+		symbol, ok := pos["symbol"].(string)
+		if !ok || symbol == "" {
+			continue // 跳过无效的持仓
+		}
+		side, ok := pos["side"].(string)
+		if !ok || side == "" {
+			continue
+		}
+		entryPrice, ok := pos["entryPrice"].(float64)
+		if !ok {
+			continue
+		}
+		markPrice, ok := pos["markPrice"].(float64)
+		if !ok {
+			continue
+		}
+		quantity, ok := pos["positionAmt"].(float64)
+		if !ok {
+			continue
+		}
 		if quantity < 0 {
 			quantity = -quantity
 		}
-		unrealizedPnl := pos["unRealizedProfit"].(float64)
-		liquidationPrice := pos["liquidationPrice"].(float64)
+		unrealizedPnl, ok := pos["unRealizedProfit"].(float64)
+		if !ok {
+			unrealizedPnl = 0.0
+		}
+		liquidationPrice, ok := pos["liquidationPrice"].(float64)
+		if !ok {
+			liquidationPrice = 0.0
+		}
 
 		leverage := 10
 		if lev, ok := pos["leverage"].(float64); ok {
 			leverage = int(lev)
+		}
+		if leverage == 0 {
+			leverage = 10 // 避免除零
 		}
 
 		pnlPct := 0.0

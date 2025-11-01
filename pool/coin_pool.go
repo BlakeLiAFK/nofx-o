@@ -3,11 +3,12 @@ package pool
 import (
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -158,7 +159,7 @@ func fetchCoinPool() ([]CoinInfo, error) {
 	}
 	defer resp.Body.Close()
 
-	body, err := ioutil.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("读取响应失败: %w", err)
 	}
@@ -211,7 +212,7 @@ func saveCoinPoolCache(coins []CoinInfo) error {
 	}
 
 	cachePath := filepath.Join(coinPoolConfig.CacheDir, "latest.json")
-	if err := ioutil.WriteFile(cachePath, data, 0644); err != nil {
+	if err := os.WriteFile(cachePath, data, 0644); err != nil {
 		return fmt.Errorf("写入缓存文件失败: %w", err)
 	}
 
@@ -228,7 +229,7 @@ func loadCoinPoolCache() ([]CoinInfo, error) {
 		return nil, fmt.Errorf("缓存文件不存在")
 	}
 
-	data, err := ioutil.ReadFile(cachePath)
+	data, err := os.ReadFile(cachePath)
 	if err != nil {
 		return nil, fmt.Errorf("读取缓存文件失败: %w", err)
 	}
@@ -297,14 +298,10 @@ func GetTopRatedCoins(limit int) ([]string, error) {
 		return nil, fmt.Errorf("没有可用的币种")
 	}
 
-	// 按Score降序排序（冒泡排序）
-	for i := 0; i < len(availableCoins); i++ {
-		for j := i + 1; j < len(availableCoins); j++ {
-			if availableCoins[i].Score < availableCoins[j].Score {
-				availableCoins[i], availableCoins[j] = availableCoins[j], availableCoins[i]
-			}
-		}
-	}
+	// 按Score降序排序（使用标准库sort）
+	sort.Slice(availableCoins, func(i, j int) bool {
+		return availableCoins[i].Score > availableCoins[j].Score
+	})
 
 	// 取前N个
 	maxCount := limit
@@ -323,48 +320,18 @@ func GetTopRatedCoins(limit int) ([]string, error) {
 
 // normalizeSymbol 标准化币种符号
 func normalizeSymbol(symbol string) string {
-	// 移除空格
-	symbol = trimSpaces(symbol)
+	// 移除空格（使用strings.ReplaceAll）
+	symbol = strings.ReplaceAll(symbol, " ", "")
 
-	// 转为大写
-	symbol = toUpper(symbol)
+	// 转为大写（使用strings.ToUpper）
+	symbol = strings.ToUpper(symbol)
 
-	// 确保以USDT结尾
-	if !endsWith(symbol, "USDT") {
+	// 确保以USDT结尾（使用strings.HasSuffix）
+	if !strings.HasSuffix(symbol, "USDT") {
 		symbol = symbol + "USDT"
 	}
 
 	return symbol
-}
-
-// 辅助函数
-func trimSpaces(s string) string {
-	result := ""
-	for i := 0; i < len(s); i++ {
-		if s[i] != ' ' {
-			result += string(s[i])
-		}
-	}
-	return result
-}
-
-func toUpper(s string) string {
-	result := ""
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c >= 'a' && c <= 'z' {
-			c = c - 'a' + 'A'
-		}
-		result += string(c)
-	}
-	return result
-}
-
-func endsWith(s, suffix string) bool {
-	if len(s) < len(suffix) {
-		return false
-	}
-	return s[len(s)-len(suffix):] == suffix
 }
 
 // normalizeSymbolToOKX 将币种符号标准化为 OKX SWAP 格式
@@ -513,7 +480,7 @@ func fetchOITop() ([]OIPosition, error) {
 	}
 	defer resp.Body.Close()
 
-	body, err := ioutil.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("读取OI Top响应失败: %w", err)
 	}
@@ -559,7 +526,7 @@ func saveOITopCache(positions []OIPosition) error {
 	}
 
 	cachePath := filepath.Join(oiTopConfig.CacheDir, "oi_top_latest.json")
-	if err := ioutil.WriteFile(cachePath, data, 0644); err != nil {
+	if err := os.WriteFile(cachePath, data, 0644); err != nil {
 		return fmt.Errorf("写入OI Top缓存文件失败: %w", err)
 	}
 
@@ -575,7 +542,7 @@ func loadOITopCache() ([]OIPosition, error) {
 		return nil, fmt.Errorf("OI Top缓存文件不存在")
 	}
 
-	data, err := ioutil.ReadFile(cachePath)
+	data, err := os.ReadFile(cachePath)
 	if err != nil {
 		return nil, fmt.Errorf("读取OI Top缓存文件失败: %w", err)
 	}

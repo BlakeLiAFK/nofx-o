@@ -118,11 +118,16 @@ func (tm *TraderManager) GetTraderIDs() []string {
 
 // StartAll 启动所有trader
 func (tm *TraderManager) StartAll() {
+	// 复制traders map以避免竞态条件
 	tm.mu.RLock()
-	defer tm.mu.RUnlock()
+	tradersCopy := make(map[string]*trader.AutoTrader, len(tm.traders))
+	for id, t := range tm.traders {
+		tradersCopy[id] = t
+	}
+	tm.mu.RUnlock()
 
 	log.Println("🚀 启动所有Trader...")
-	for id, t := range tm.traders {
+	for id, t := range tradersCopy {
 		go func(traderID string, at *trader.AutoTrader) {
 			log.Printf("▶️  启动 %s...", at.GetName())
 			if err := at.Run(); err != nil {

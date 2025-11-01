@@ -91,3 +91,70 @@ export interface Statistics {
   total_open_positions: number;
   total_close_positions: number;
 }
+
+// 净值历史数据点
+export interface EquityHistoryPoint {
+  timestamp: string;
+  cycle_number: number;
+  total_equity: number;
+  total_pnl: number;
+  total_pnl_pct: number;
+}
+
+// AI表现分析
+export interface PerformanceAnalysis {
+  total_trades: number;
+  win_trades: number;
+  loss_trades: number;
+  win_rate: number;
+  avg_profit: number;
+  avg_loss: number;
+  profit_factor: number;
+  sharpe_ratio: number;
+  best_trade: {
+    symbol: string;
+    pnl: number;
+    pnl_pct: number;
+  };
+  worst_trade: {
+    symbol: string;
+    pnl: number;
+    pnl_pct: number;
+  };
+  recent_trades: Array<{
+    symbol: string;
+    side: string;
+    open_price: number;
+    close_price: number;
+    pnl: number;
+    pnl_pct: number;
+    timestamp: string;
+  }>;
+  coin_stats: Record<string, {
+    count: number;
+    win_count: number;
+    loss_count: number;
+    win_rate: number;
+    avg_pnl: number;
+  }>;
+}
+
+// Trader信息
+export interface TraderInfo {
+  trader_id: string;
+  trader_name: string;
+  ai_model: string;
+  total_equity: number;
+  total_pnl: number;
+  total_pnl_pct: number;
+  position_count: number;
+  margin_used_pct: number;
+  call_count: number;
+  is_running: boolean;
+}
+
+// 竞赛数据
+export interface CompetitionData {
+  traders: TraderInfo[];
+  count: number;
+}
